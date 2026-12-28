@@ -19,13 +19,26 @@ jobs:
           ONEDRIVE_SHARE_URL: ${{ secrets.ONEDRIVE_SHARE_URL }}
         run: |
           url="$ONEDRIVE_SHARE_URL"
+          ua="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36"
           case "$url" in
-            *\?*) url="${url}&download=1" ;;
-            *)    url="${url}?download=1" ;;
+            *\?*) dl="${url}&download=1" ;;
+            *)    dl="${url}?download=1" ;;
           esac
-          curl -L --fail --retry 3 -o workbook.xlsx "$url"
-          head -c 2 workbook.xlsx | grep -q "PK" || {
-            echo "::error::Downloaded file is not Excel - share link probably requires sign-in"
+          enc="u!$(printf %s "$url" | base64 -w0 | tr '+/' '-_' | tr -d '=')"
+          ok=""
+          for candidate in \
+            "$dl" \
+            "https://graph.microsoft.com/v1.0/shares/${enc}/driveItem/content" \
+            "https://api.onedrive.com/v1.0/shares/${enc}/root/content" ; do
+            echo "Trying: ${candidate%%\?*}"
+            if curl -L -A "$ua" --retry 2 -o workbook.xlsx "$candidate" \
+               && head -c 2 workbook.xlsx | grep -q "PK"; then
+              ok=1; break
+            fi
+            echo "  not an Excel file, trying next method"
+          done
+          [ -n "$ok" ] || {
+            echo "::error::Could not download workbook - check Block download in link settings"
             exit 1
           }
           ls -lh workbook.xlsx
