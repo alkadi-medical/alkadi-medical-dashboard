@@ -25,8 +25,13 @@ jobs:
             *)    dl="${url}?download=1" ;;
           esac
           enc="u!$(printf %s "$url" | base64 -w0 | tr '+/' '-_' | tr -d '=')"
+          host="$(printf %s "$url" | sed -E 's#^(https://[^/]+)/.*#\1#')"
+          user="$(printf %s "$url" | sed -nE 's#.*/personal/([^/]+)/.*#\1#p')"
+          token="$(printf %s "$url" | sed -E 's#\?.*##; s#.*/##')"
+          share_dl="${host}/personal/${user}/_layouts/15/download.aspx?share=${token}"
           ok=""
           for candidate in \
+            "$share_dl" \
             "$dl" \
             "https://graph.microsoft.com/v1.0/shares/${enc}/driveItem/content" \
             "https://api.onedrive.com/v1.0/shares/${enc}/root/content" ; do
