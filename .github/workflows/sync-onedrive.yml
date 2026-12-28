@@ -1,0 +1,77 @@
+name: Sync dashboard data from OneDrive
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download workbook from OneDrive share link
+        env:
+          ONEDRIVE_SHARE_URL: ${{ secrets.ONEDRIVE_SHARE_URL }}
+        run: |
+          url="$ONEDRIVE_SHARE_URL"
+          case "$url" in
+            *\?*) url="${url}&download=1" ;;
+            *)    url="${url}?download=1" ;;
+          esac
+          curl -L --fail --retry 3 -o workbook.xlsx "$url"
+          head -c 2 workbook.xlsx | grep -q "PK" || {
+            echo "::error::Downloaded file is not Excel - share link probably requires sign-in"
+            exit 1
+          }
+          ls -lh workbook.xlsx
+
+      - name: Extract CSV files
+        run: |
+          pip install --quiet openpyxl
+          python3 - <<'PY'
+          import csv
+          from datetime import datetime
+          from openpyxl import load_workbook
+
+          wb = load_workbook("workbook.xlsx", data_only=True)
+
+          def dump(sheet, filename, daily=False):
+              ws = wb[sheet]
+              rows, seen = [], set()
+              for row in ws.iter_rows(values_only=True):
+                  if all(v is None or v == "" for v in row):
+                      continue
+                  vals = [v.strftime("%Y-%m-%d") if isinstance(v, datetime)
+                          else ("" if v is None else v) for v in row]
+                  if daily and vals[0] != "التاريخ":
+                      if all(vals[i] in ("", 0, 0.0) for i in range(4, 8)):
+                          continue
+                      if vals[0] in seen:
+                          print(f"WARNING duplicate date {vals[0]}")
+                      seen.add(vals[0])
+                  rows.append(vals)
+              with open(filename, "w", newline="", encoding="utf-8") as f:
+                  csv.writer(f).writerows(rows)
+              print(filename, len(rows) - 1, "data rows")
+
+          dump("بيانات يومية", "daily.csv", daily=True)
+          dump("أرصدة الموردين", "suppliers.csv")
+          PY
+          rm workbook.xlsx
+
+      - name: Commit if data changed
+        run: |
+          git config user.name "dashboard-sync"
+          git config user.email "actions@github.com"
+          git add daily.csv suppliers.csv
+          if git diff --cached --quiet; then
+            echo "No data change"
+          else
+            git commit -m "Update dashboard data from OneDrive"
+            git push
+          fi
