@@ -79,6 +79,9 @@ jobs:
 
           dump("بيانات يومية", "daily.csv", daily=True)
           dump("أرصدة الموردين", "suppliers.csv")
+          dump("أرصدة العملاء", "customers.csv")
+          dump("Loans", "loans.csv")
+          dump("سداد الموردين", "payments.csv")
           PY
           rm workbook.xlsx
 
@@ -86,7 +89,7 @@ jobs:
         run: |
           git config user.name "dashboard-sync"
           git config user.email "actions@github.com"
-          git add daily.csv suppliers.csv
+          git add daily.csv suppliers.csv customers.csv loans.csv payments.csv
           if git diff --cached --quiet; then
             echo "No data change"
           else
