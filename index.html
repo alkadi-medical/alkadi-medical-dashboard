@@ -783,6 +783,9 @@ const AR_HEADER_MAP = {
     'تحويل بين فروع': 'branchTransfer',
     'رصيد أول اليوم': 'openBalance',
     'تحصيلات من العملاء': 'collections',
+    'تحصيلات بنكية من العملاء': 'bankCollections',
+    'رصيد حساب الراجحي': 'rajhiBalance',
+    'رصيد حساب الإنماء': 'alinmaBalance',
     'بيان المصروفات': 'expenseNote',
 };
         function csvRowToRaw(row){
@@ -814,7 +817,10 @@ creditsSales: num(out.creditsSales) || num(out['مبيعات آجلة']) || 0,
         other: num(out.other),
         branchTransfer: num(out.branchTransfer),
         openBalance: num(out.openBalance),
-        collections: num(out.collections)
+        collections: num(out.collections),
+        bankCollections: num(out.bankCollections),
+        rajhiBalance: num(out.rajhiBalance),
+        alinmaBalance: num(out.alinmaBalance)
     };
         }
 
@@ -1036,12 +1042,60 @@ const pay = (typeof PAYMENTS !== 'undefined' && PAYMENTS[dateStr]) ? PAYMENTS[da
 <tr style="color: #22c55e; font-weight: bold; font-size: 1.3em;"><td>${currentLang==='en'?'Closing Balance':'رصيد آخر اليوم'}</td><td class="v">${fmt(r.closeBalance)}</td></tr>
 </tbody>
     </table>
+    <table class="detail-table">
+      <thead><tr><th colspan="2">${currentLang==='en'?'Bank Balances':'أرصدة البنوك'}</th></tr></thead>
+      <tbody>
+        <tr><td>${currentLang==='en'?'Al Rajhi Account Balance':'رصيد حساب الراجحي'}</td><td class="v">${(r.rajhiBalance||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}</td></tr>
+        <tr><td>${currentLang==='en'?'Alinma Account Balance':'رصيد حساب الإنماء'}</td><td class="v">${(r.alinmaBalance||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}</td></tr>
+        <tr style="color: #22c55e; font-weight: bold; font-size: 1.3em;"><td>${currentLang==='en'?'Total Bank Balances':'إجمالي أرصدة البنوك'}</td><td class="v">${((r.rajhiBalance||0)+(r.alinmaBalance||0)).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}</td></tr>
+      </tbody>
+    </table>
+    ${collectionsTableHtml(r.date)}
     ${paymentsTableHtml(currentLang==='en'?'Supplier Cash Payments':'سداد الموردين نقداً', pay.cash, pay.cashTotalReported)}
     ${paymentsTableHtml(currentLang==='en'?'Supplier Bank Payments (Transfer)':'سداد الموردين بنكياً (تحويل)', pay.bank, pay.bankTotalReported)}
   `;
   document.getElementById('drawerBackdrop').classList.add('open');
 }
 
+const COLLECTIONS = {};
+if(typeof Papa !== 'undefined'){
+  Papa.parse('collections.csv', { download: true, header: true, skipEmptyLines: true,
+    complete: function(res){
+      (res.data||[]).forEach(row => {
+        const date = parseFlexibleDate(row['التاريخ']);
+        const name = (row['اسم العميل'] || row['العميل'] || '').trim();
+        const amount = parseFloat(String(row['المبلغ'] || 0).replace(/,/g, '')) || 0;
+        const bank = (row['طريقة التحصيل'] || row['البنك'] || '').trim();
+        if(date && name && amount > 0){
+          if(!COLLECTIONS[date]) COLLECTIONS[date] = [];
+          COLLECTIONS[date].push({n: name, a: amount, m: bank || '-'});
+        }
+      });
+    }
+  });
+}
+function collectionsTableHtml(date){
+  const all = COLLECTIONS[date] || [];
+  const isCash = x => (x.m||'').includes('نقد');
+  const fmt2 = v => v.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+  const table = (title, list, emptyAr, emptyEn) => {
+    if(list.length===0){
+      return `<table class="detail-table"><thead><tr><th>${title}</th></tr></thead>
+        <tbody><tr><td style="color:var(--muted-2); font-size:12px;">${currentLang==='en'?emptyEn:emptyAr}</td></tr></tbody></table>`;
+    }
+    const total = list.reduce((s,x)=>s+x.a,0);
+    return `<table class="detail-table payments-table">
+      <thead><tr><th>${title}</th><th>${currentLang==='en'?'Method':'طريقة التحصيل'}</th><th style="text-align:left">${currentLang==='en'?'Amount':'المبلغ'}</th></tr></thead>
+      <tbody>
+        ${list.map(x=>`<tr><td>${x.n}</td><td style="color:var(--muted)">${x.m}</td><td class="v">${fmt2(x.a)}</td></tr>`).join('')}
+        <tr style="color:#22c55e;font-weight:bold;font-size:1.3em;"><td colspan="2">${currentLang==='en'?'Total':'الإجمالي'}</td><td class="v" style="font-size:1em;font-weight:bold;">${fmt2(total)}</td></tr>
+      </tbody></table>`;
+  };
+  return table(currentLang==='en'?'Cash Collections from Customers':'تحصيلات نقدية من العملاء',
+               all.filter(isCash), 'لا توجد تحصيلات نقدية مسجّلة لهذا اليوم.', 'No cash collection recorded for this day.')
+       + table(currentLang==='en'?'Bank Collections from Customers':'تحصيلات بنكية من العملاء',
+               all.filter(x=>!isCash(x)), 'لا توجد تحصيلات بنكية مسجّلة لهذا اليوم.', 'No bank collection recorded for this day.');
+}
 function paymentsTableHtml(title, list, reportedTotal){
   if(!list || list.length===0){
     return `<table class="detail-table"><thead><tr><th>${title}</th></tr></thead>
