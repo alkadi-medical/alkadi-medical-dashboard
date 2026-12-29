@@ -650,7 +650,7 @@ const PAYMENTS = {"2026-01-06": {"cash": [{"n": "مؤسسة تقنية الشف�
 const CONFIG = {
   mode: 'live',
 csvUrl: 'daily.csv',
-suppliersCsvUrl: 'suppliers.csv',
+suppliersCsvUrl: 'payments.csv',
 };
 const DOW_AR = ['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت']; // index = JS Date.getDay()
 
@@ -1295,7 +1295,7 @@ function updateAsOfLabels(){
 }
 
 function loadLoansData() {
-    const loansCsvUrl = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSCRmtr4GQIDUyENhOlbwqiCqPgMSA0EpOh24bbI6bypXu2kTnxidVkqNgosHpdAg/pub?gid=1832741970&single=true&output=csv';
+    const loansCsvUrl = 'loans.csv';
     
     Papa.parse(loansCsvUrl, {
         download: true,
@@ -1366,7 +1366,7 @@ function renderLoansTable(loansData) {
 
 // جلب أرصدة العملاء
 function loadCustomersData() {
-    const url = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSCRmtr4GQIDUyENhOlbwqiCqPgMSA0EpOh24bbI6bypXu2kTnxidVkqNgosHpdAg/pub?gid=2058554714&single=true&output=csv';
+    const url = 'customers.csv';
     Papa.parse(url, { download: true, header: true, complete: function(res) {
 ASOF.customers = pickAsOf(res.data); updateAsOfLabels();
 renderSimpleTable('customersTableBody', res.data, ['كود العميل', 'اسم العميل', 'الرصيد'], 'customersTableFoot');
@@ -1374,7 +1374,7 @@ renderSimpleTable('customersTableBody', res.data, ['كود العميل', 'اس�
 }
 
 function loadSuppliersData() {
-    const url = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSCRmtr4GQIDUyENhOlbwqiCqPgMSA0EpOh24bbI6bypXu2kTnxidVkqNgosHpdAg/pub?gid=246288434&single=true&output=csv';
+    const url = 'suppliers.csv';
     Papa.parse(url, { download: true, header: true, complete: function(res) {
 ASOF.suppliers = pickAsOf(res.data); updateAsOfLabels();
 renderSimpleTable('suppliersTableBody', res.data, ['كود المورد', 'اسم المورد', 'الرصيد'], 'suppliersTableFoot');
