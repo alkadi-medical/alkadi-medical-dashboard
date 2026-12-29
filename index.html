@@ -1335,12 +1335,12 @@ function renderLoansTable(loansData) {
             <tr>
                 <td>${loan['#'] || ''}</td>
                 <td>${loan['تاريخ أول قسط'] || ''}</td>
-                <td>${loan['مبلغ القرض'] || ''}</td>
-                <td>${loan['أصل القرض'] || ''}</td>
-                <td>${loan['فوائد البنك'] || ''}</td>
-                <td>${loan['القسط الشهري'] || ''}</td>
-                <td>${loan['المبلغ المسدد'] || ''}</td>
-                <td>${loan['المبلغ المتبقي'] || ''}</td>
+                <td>${(parseFloat(String(loan['مبلغ القرض'] || 0).replace(/,/g, '')) || 0).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
+                <td>${(parseFloat(String(loan['أصل القرض'] || 0).replace(/,/g, '')) || 0).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
+                <td>${(parseFloat(String(loan['فوائد البنك'] || 0).replace(/,/g, '')) || 0).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
+                <td>${(parseFloat(String(loan['القسط الشهري'] || 0).replace(/,/g, '')) || 0).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
+                <td>${(parseFloat(String(loan['المبلغ المسدد'] || 0).replace(/,/g, '')) || 0).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
+                <td>${(parseFloat(String(loan['المبلغ المتبقي'] || 0).replace(/,/g, '')) || 0).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
                 <td>${loan['عدد الأقساط'] || ''}</td>
                 <td>${loan['الأقساط المدفوعة'] || ''}</td>
                 <td>${loan['الأقساط المتبقية'] || ''}</td>
@@ -1353,12 +1353,12 @@ function renderLoansTable(loansData) {
     tfoot.innerHTML = `
         <tr>
             <td colspan="2">${currentLang==='en'?'Total':'الإجمالي'}</td>
-            <td>${totalLoanAmount.toLocaleString()}</td>
-            <td>${totalPrincipal.toLocaleString()}</td>
-            <td>${totalInterest.toLocaleString()}</td>
-            <td>${totalMonthlyInstallment.toLocaleString()}</td>
-            <td>${totalPaidAmount.toLocaleString()}</td>
-            <td>${totalRemainingAmount.toLocaleString()}</td>
+            <td>${totalLoanAmount.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
+            <td>${totalPrincipal.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
+            <td>${totalInterest.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
+            <td>${totalMonthlyInstallment.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
+            <td>${totalPaidAmount.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
+            <td>${totalRemainingAmount.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
             <td colspan="4"></td>
         </tr>
     `;
@@ -1406,7 +1406,7 @@ function renderSimpleTable(tbodyId, data, headers, totalFooterId) {
             <tr ${rowStyle}>
                 <td>${row[headers[0]] || ''}</td>
                 <td>${row[headers[1]] || ''}</td>
-                <td>${row[headers[2]] || ''}</td>
+                <td>${isNaN(val) ? (row[headers[2]] || '') : val.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
             </tr>
         `;
         tbody.innerHTML += tr;
