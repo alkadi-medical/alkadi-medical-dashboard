@@ -67,7 +67,7 @@ jobs:
                   vals = [v.strftime("%Y-%m-%d") if isinstance(v, datetime)
                           else ("" if v is None else v) for v in row]
                   if daily and vals[0] != "التاريخ":
-                      if all(vals[i] in ("", 0, 0.0) for i in range(4, 8)):
+                      if all(vals[i] == "" for i in range(4, 8)):
                           continue
                       if vals[0] in seen:
                           print(f"WARNING duplicate date {vals[0]}")
