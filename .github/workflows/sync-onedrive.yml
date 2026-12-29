@@ -82,6 +82,12 @@ jobs:
           dump("أرصدة العملاء", "customers.csv")
           dump("Loans", "loans.csv")
           dump("سداد الموردين", "payments.csv")
+          if "تحصيلات العملاء" in wb.sheetnames:
+              dump("تحصيلات العملاء", "collections.csv")
+          else:
+              with open("collections.csv", "w", newline="", encoding="utf-8") as f:
+                  csv.writer(f).writerow(["التاريخ", "اسم العميل", "المبلغ", "طريقة التحصيل"])
+              print("collections.csv sheet missing, header only")
           PY
           rm workbook.xlsx
 
@@ -89,7 +95,7 @@ jobs:
         run: |
           git config user.name "dashboard-sync"
           git config user.email "actions@github.com"
-          git add daily.csv suppliers.csv customers.csv loans.csv payments.csv
+          git add daily.csv suppliers.csv customers.csv loans.csv payments.csv collections.csv
           if git diff --cached --quiet; then
             echo "No data change"
           else
